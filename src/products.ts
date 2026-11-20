@@ -1,0 +1,16 @@
+import type { Product } from './cart';
+
+export const PRODUCTS: Product[] = [
+  {id:1,name:'APEX Pro Headset',category:'audio',price:289,originalPrice:349,rating:4.9,reviews:1240,badge:'BESTSELLER',desc:'Studio-grade 50mm drivers, ANC, 40h battery. USB-C + 3.5mm.',specs:['50mm drivers','Active Noise Cancellation','40h battery','USB-C charging'],emoji:'🎧'},
+  {id:2,name:'GHOST MX Mechanical',category:'keyboards',price:179,originalPrice:219,rating:4.8,reviews:892,badge:'HOT',desc:'Tenkeyless layout, PBT keycaps, per-key RGB, hot-swap switches.',specs:['Hot-swap PCB','PBT doubleshot keycaps','Per-key RGB','USB-C detachable'],emoji:'⌨️'},
+  {id:3,name:'VIPER 8K Mouse',category:'mice',price:129,originalPrice:149,rating:4.9,reviews:2108,badge:'TOP RATED',desc:'8000Hz polling, 30K DPI optical sensor, 63g ultralight.',specs:['8000Hz polling rate','30,000 DPI sensor','63g weight','PTFE feet'],emoji:'🖱️'},
+  {id:4,name:'NEXUS 27" QHD Monitor',category:'monitors',price:599,originalPrice:749,rating:4.7,reviews:443,badge:'SALE',desc:'27" IPS, 2560×1440, 165Hz, 1ms, HDR400, USB-C 65W PD.',specs:['2560×1440 IPS','165Hz refresh rate','1ms response','USB-C 65W PD'],emoji:'🖥️'},
+  {id:5,name:'STRIX X Gaming Chair',category:'chairs',price:449,originalPrice:499,rating:4.6,reviews:671,badge:null,desc:'Lumbar + neck support, 4D armrests, 160° recline, cold foam.',specs:['4D armrests','160° recline','Cold foam seat','Lumbar support'],emoji:'🪑'},
+  {id:6,name:'BLADE Mousepad XL',category:'accessories',price:59,originalPrice:69,rating:4.8,reviews:3201,badge:null,desc:'900×400mm, micro-textured surface, anti-slip rubber base.',specs:['900×400mm','3mm thickness','Stitched edges','Anti-slip base'],emoji:'🟫'},
+  {id:7,name:'HYPER Hub USB-C',category:'accessories',price:79,originalPrice:89,rating:4.7,reviews:567,badge:null,desc:'7-in-1: USB-C PD 100W, 4K HDMI, 3×USB-A, SD/MicroSD.',specs:['100W PD passthrough','4K@60Hz HDMI','3×USB-A 3.2','SD+MicroSD slots'],emoji:'🔌'},
+  {id:8,name:'ZERO Webcam 4K',category:'audio',price:199,originalPrice:239,rating:4.7,reviews:334,badge:'NEW',desc:'4K/30fps, f/2.0 lens, dual mics with noise reduction, auto-exposure.',specs:['4K 30fps','f/2.0 aperture','Dual mics + NR','AI auto-framing'],emoji:'📷'},
+  {id:9,name:'RAPID 65% Keyboard',category:'keyboards',price:119,originalPrice:139,rating:4.6,reviews:788,badge:null,desc:'65% compact, Gateron Pro switches, gasket mount, CNC aluminum.',specs:['Gasket mount','CNC aluminum case','Gateron Pro switches','USB-C'],emoji:'⌨️'},
+  {id:10,name:'ECHO Sound Bar',category:'audio',price:249,originalPrice:299,rating:4.5,reviews:221,badge:null,desc:'2.1 system, 120W RMS, Dolby Atmos, HDMI ARC, Bluetooth 5.2.',specs:['120W RMS power','Dolby Atmos','HDMI ARC','Bluetooth 5.2'],emoji:'🔊'},
+  {id:11,name:'PRISM LED Strip 3m',category:'accessories',price:39,originalPrice:49,rating:4.4,reviews:1890,badge:null,desc:'RGBIC addressable LEDs, app control, music sync, 16M colors.',specs:['RGBIC addressable','Music sync mode','App + voice control','16M colors'],emoji:'💡'},
+  {id:12,name:'DELTA Pro Earbuds',category:'audio',price:159,originalPrice:199,rating:4.8,reviews:1102,badge:'NEW',desc:'ANC, 32h total battery, IPX5, multipoint, LDAC codec.',specs:['Hybrid ANC','32h total battery','LDAC + AAC','IPX5 rated'],emoji:'🎵'},
+];
