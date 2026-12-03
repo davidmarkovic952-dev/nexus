@@ -263,3 +263,17 @@ footer{
   .cart-panel{width:100%}
   footer{padding:24px 20px;flex-direction:column;gap:8px;text-align:center}
 }
+
+/* React komponente */
+.badge-inline{position:relative;top:unset;right:unset;display:inline-block;margin-bottom:12px}
+.muted-line{margin-bottom:20px;color:var(--muted);font-size:.82rem}
+.muted-small{font-size:.78rem;color:var(--muted)}
+.row-between{display:flex;justify-content:space-between}
+.breakdown{font-size:.82rem;color:var(--muted);margin-bottom:10px}
+.err{color:#ff5c5c;font-size:.75rem;margin-top:4px;min-height:0}
+.checkout-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.checkout-title{font-family:var(--mono);font-weight:700;font-size:1.1rem}
+.mono-accent{font-family:var(--mono);color:var(--accent)}
+.back-btn{background:transparent;border:1px solid var(--border);margin-bottom:8px}
+.success-title{font-family:var(--mono);font-weight:700;font-size:1.5rem}
+.success-text{color:var(--muted);line-height:1.6}

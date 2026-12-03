@@ -21,7 +21,7 @@
 ```
 src/cart.ts       cart operations, totals, checkout validation — pure, typed, unit-tested
 src/products.ts   catalogue data
-src/main.ts       rendering and events (all text escaped)
+src/App.tsx       React UI — catalogue, product modal, cart panel, two-step checkout
 ```
 
 ## Run
@@ -36,7 +36,7 @@ CI runs tests and deploys `main` to GitHub Pages.
 
 ## Stack
 
-TypeScript · Vite · Vitest · GitHub Actions / Pages
+React 19 · TypeScript · Vite · Vitest · GitHub Actions / Pages
 
 ---
 
