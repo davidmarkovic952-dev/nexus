@@ -40,6 +40,23 @@ function Box({ p, large }: { p: Product; large?: boolean }) {
   );
 }
 
+/** 3D kutija proizvoda (CSS): prednja strana, bok i vrh. */
+function Cube({ p }: { p: Product }) {
+  const { model, kind } = splitName(p.name);
+  return (
+    <div className="cube-scene" style={boxStyle(p)} aria-hidden="true">
+      <div className="cube">
+        <div className="face front"><span className="box-cat">NEXUS · {CATEGORIES[p.category].label}</span><span className="box-model">{model}</span><span className="box-kind">{kind}</span></div>
+        <div className="face side"><span>{model}</span></div>
+        <div className="face lid" />
+      </div>
+      <div className="cube-shadow" />
+    </div>
+  );
+}
+
+const FEATURED = [3, 1, 2, 4];
+
 export default function App() {
   const [cart, setCart] = useState<CartLine[]>(loadCart);
   const [category, setCategory] = useState<Category | 'all'>('all');
@@ -55,7 +72,9 @@ export default function App() {
   const list = useMemo(() => filterProducts(PRODUCTS, category, sort), [category, sort]);
   const inCart = useMemo(() => new Set(cart.map(l => l.id)), [cart]);
   const count = itemCount(cart);
-  const featured = byId(3);
+  const [fi, setFi] = useState(0);
+  const featured = byId(FEATURED[fi]);
+  const step = (d: number) => setFi(i => (i + d + FEATURED.length) % FEATURED.length);
   const add = (p: Product) => { setCart(c => addItem(c, p.id)); setToast(`${p.name} je u korpi`); };
 
   return (
@@ -65,19 +84,28 @@ export default function App() {
         <button className="cart-btn" onClick={() => setCartOpen(true)}>Korpa{count > 0 && <span className="count">{count}</span>}</button>
       </header>
 
-      <section className="hero">
+      <section className="hero" style={boxStyle(featured)}>
         <div className="hero-copy">
           <h1>Oprema za sto za kojim provodiš osam sati dnevno.</h1>
           <p>Tastature, miševi, monitori i stolice za rad i igru. Dostava je besplatna preko 100 €, a vraćanje u roku od 30 dana.</p>
-          <a className="btn" href="#katalog">Pogledaj katalog</a>
+          <div className="hero-actions">
+            <button className="btn white" onClick={() => add(featured)}>Dodaj {splitName(featured.name).model} u korpu</button>
+            <a className="btn glass" href="#katalog">Ceo katalog</a>
+          </div>
         </div>
         <button className="hero-product" onClick={() => setProduct(featured)} aria-label={`Detalji: ${featured.name}`}>
-          <Box p={featured} large />
-          <span className="hero-meta">
-            <span><b>{featured.name}</b><small>{featured.specs.slice(0, 3).join(', ')}</small></span>
-            <span className="price">€{featured.price}</span>
-          </span>
+          <Cube key={featured.id} p={featured} />
         </button>
+        <div className="hero-card">
+          <span className="hc-name">{featured.name}</span>
+          <span className="hc-price">€{featured.price} <s>€{featured.originalPrice}</s></span>
+          <span className="hc-specs">{featured.specs.slice(0, 2).join(' · ')}</span>
+        </div>
+        <div className="hero-nav">
+          <button onClick={() => step(-1)} aria-label="Prethodni proizvod">‹</button>
+          <span>{fi + 1} / {FEATURED.length}</span>
+          <button onClick={() => step(1)} aria-label="Sledeći proizvod">›</button>
+        </div>
       </section>
 
       <main id="katalog" className="catalog">
