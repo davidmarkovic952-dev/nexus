@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import {
   addItem, changeQty, discountPercent, filterProducts, fmtEur, itemCount, orderNumber, removeItem, sanitizeCart,
   totals, validatePayment, validateShipping, SHIPPING, type CartLine, type Category, type Product, type Shipping, type SortKey
@@ -7,130 +7,140 @@ import { PRODUCTS } from './products';
 
 const CART_KEY = 'nexus_cart';
 const byId = (id: number) => PRODUCTS.find(p => p.id === id)!;
-const CATEGORIES: [Category | 'all', string][] = [
-  ['all', 'Sve'], ['audio', 'Audio'], ['keyboards', 'Keyboards'], ['mice', 'Mice'],
-  ['monitors', 'Monitors'], ['chairs', 'Chairs'], ['accessories', 'Accessories']
-];
+
+/** Svaka kategorija ima svoju boju "kutije" — proizvodi se prikazuju kao pakovanja, ne kao ikonice. */
+const CATEGORIES: Record<Category, { label: string; color: string }> = {
+  audio: { label: 'Audio', color: '#2f55e4' },
+  keyboards: { label: 'Tastature', color: '#e8692a' },
+  mice: { label: 'Miševi', color: '#14937c' },
+  monitors: { label: 'Monitori', color: '#6a4bd8' },
+  chairs: { label: 'Stolice', color: '#c63a55' },
+  accessories: { label: 'Dodaci', color: '#4b5563' }
+};
+const boxStyle = (p: Product) => ({ '--box': CATEGORIES[p.category].color }) as CSSProperties;
+/** "VIPER 8K Mouse" → model "VIPER 8K", ostatak je opis tipa proizvoda. */
+const splitName = (name: string) => {
+  const words = name.split(' ');
+  const model = words.filter(w => w === w.toUpperCase() && /[A-Z0-9]/.test(w));
+  return { model: model.join(' ') || name, kind: words.filter(w => !model.includes(w)).join(' ') };
+};
 
 function loadCart(): CartLine[] {
   try { return sanitizeCart(JSON.parse(localStorage.getItem(CART_KEY) || '[]'), PRODUCTS); } catch { return []; }
+}
+
+function Box({ p, large }: { p: Product; large?: boolean }) {
+  const { model, kind } = splitName(p.name);
+  return (
+    <div className={`box ${large ? 'large' : ''}`} style={boxStyle(p)} aria-hidden="true">
+      <span className="box-cat">{CATEGORIES[p.category].label}</span>
+      <span className="box-model">{model}</span>
+      <span className="box-kind">{kind}</span>
+    </div>
+  );
 }
 
 export default function App() {
   const [cart, setCart] = useState<CartLine[]>(loadCart);
   const [category, setCategory] = useState<Category | 'all'>('all');
   const [sort, setSort] = useState<SortKey>('featured');
-  const [light, setLight] = useState(false);
   const [product, setProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [toast, setToast] = useState('');
 
   useEffect(() => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { /* ignore */ } }, [cart]);
-  useEffect(() => { document.body.classList.toggle('light', light); }, [light]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t); }, [toast]);
 
   const list = useMemo(() => filterProducts(PRODUCTS, category, sort), [category, sort]);
   const inCart = useMemo(() => new Set(cart.map(l => l.id)), [cart]);
   const count = itemCount(cart);
-
-  const add = (p: Product) => { setCart(c => addItem(c, p.id)); setToast(`${p.emoji} ${p.name} dodat u korpu`); };
+  const featured = byId(3);
+  const add = (p: Product) => { setCart(c => addItem(c, p.id)); setToast(`${p.name} je u korpi`); };
 
   return (
     <>
-      <nav>
-        <span className="logo">NEX<span>US</span></span>
-        <div className="nav-right">
-          <button className="theme-btn" onClick={() => setLight(l => !l)}>{light ? '🌙 Dark' : '☀️ Light'}</button>
-          <button className="cart-btn" onClick={() => setCartOpen(true)}>
-            🛒 Korpa {count > 0 && <span className="cart-count" style={{ display: 'flex' }}>{count}</span>}
-          </button>
-        </div>
-      </nav>
+      <header className="top">
+        <span className="logo">NEXUS</span>
+        <button className="cart-btn" onClick={() => setCartOpen(true)}>Korpa{count > 0 && <span className="count">{count}</span>}</button>
+      </header>
 
       <section className="hero">
-        <div className="hero-bg" />
-        <div className="hero-kicker">Premium Tech — Next Level Setup</div>
-        <h1>Upgrade your<br /><span>setup.</span></h1>
-        <p className="hero-sub">Vrhunska oprema za gaming, rad i kreativnost. Besplatna dostava od €100. Povrat 30 dana.</p>
-        <div className="hero-actions">
-          <button className="btn-primary" onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>Istraži katalog →</button>
-          <button className="btn-outline" onClick={() => { setSort('rating'); document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' }); }}>▶ Bestselleri</button>
+        <div className="hero-copy">
+          <h1>Oprema za sto za kojim provodiš osam sati dnevno.</h1>
+          <p>Tastature, miševi, monitori i stolice za rad i igru. Dostava je besplatna preko 100 €, a vraćanje u roku od 30 dana.</p>
+          <a className="btn" href="#katalog">Pogledaj katalog</a>
         </div>
+        <button className="hero-product" onClick={() => setProduct(featured)} aria-label={`Detalji: ${featured.name}`}>
+          <Box p={featured} large />
+          <span className="hero-meta">
+            <span><b>{featured.name}</b><small>{featured.specs.slice(0, 3).join(', ')}</small></span>
+            <span className="price">€{featured.price}</span>
+          </span>
+        </button>
       </section>
 
-      <div className="filter-bar">
-        {CATEGORIES.map(([c, label]) => (
-          <button key={c} className={`filter-btn ${category === c ? 'active' : ''}`} onClick={() => setCategory(c)}>{label}</button>
-        ))}
-        <select className="sort-select" value={sort} onChange={e => setSort(e.target.value as SortKey)}>
-          <option value="featured">Sortiraj: Istaknuto</option>
-          <option value="price-asc">Cena: rastuće</option>
-          <option value="price-desc">Cena: opadajuće</option>
-          <option value="rating">Ocena</option>
-        </select>
-      </div>
-
-      <section className="products-section" id="products">
-        <div className="grid">
-          {list.length ? list.map(p => (
-            <div className="card" key={p.id} onClick={() => setProduct(p)}>
-              {p.badge && <span className="badge">{p.badge}</span>}
-              <span className="card-emoji">{p.emoji}</span>
-              <div className="card-name">{p.name}</div>
-              <div className="card-desc">{p.desc}</div>
-              <div className="card-meta">
-                <span className="stars">{'★'.repeat(Math.floor(p.rating))} {p.rating}</span>
-                <span className="reviews">({p.reviews.toLocaleString('sr-RS')})</span>
-              </div>
-              <div className="price-row">
-                <span className="price">€{p.price}</span><span className="orig-price">€{p.originalPrice}</span>
-                <span className="save-tag">-{discountPercent(p)}%</span>
-              </div>
-              <button className={`add-btn ${inCart.has(p.id) ? 'in-cart' : ''}`} onClick={e => { e.stopPropagation(); add(p); }}>
-                {inCart.has(p.id) ? '✓ U korpi' : '+ Dodaj u korpu'}
+      <main id="katalog" className="catalog">
+        <div className="filters">
+          <div className="chips" role="tablist" aria-label="Kategorija">
+            {(['all', ...Object.keys(CATEGORIES)] as (Category | 'all')[]).map(c => (
+              <button key={c} role="tab" aria-selected={category === c} className={category === c ? 'on' : ''} onClick={() => setCategory(c)}>
+                {c === 'all' ? 'Sve' : CATEGORIES[c].label}
               </button>
-            </div>
-          )) : <div className="empty-state">Nema proizvoda u ovoj kategoriji.</div>}
+            ))}
+          </div>
+          <label className="sort">Redosled
+            <select value={sort} onChange={e => setSort(e.target.value as SortKey)}>
+              <option value="featured">Preporučeno</option>
+              <option value="price-asc">Cena, od najniže</option>
+              <option value="price-desc">Cena, od najviše</option>
+              <option value="rating">Ocena kupaca</option>
+            </select>
+          </label>
         </div>
-      </section>
+
+        <div className="grid">
+          {list.map(p => (
+            <article className="item" key={p.id}>
+              <button className="item-open" onClick={() => setProduct(p)} aria-label={`Detalji: ${p.name}`}><Box p={p} /></button>
+              <div className="item-body">
+                <h3>{p.name}</h3>
+                <p className="item-desc">{p.desc}</p>
+                <p className="item-rating">{p.rating.toFixed(1)} od 5 ({p.reviews.toLocaleString('sr-RS')} ocena)</p>
+                <div className="item-foot">
+                  <span className="price">€{p.price} <s>€{p.originalPrice}</s></span>
+                  <button className={`add ${inCart.has(p.id) ? 'in' : ''}`} onClick={() => add(p)}>{inCart.has(p.id) ? 'Dodaj još' : 'U korpu'}</button>
+                </div>
+              </div>
+            </article>
+          ))}
+          {!list.length && <p className="empty">U ovoj kategoriji trenutno nema proizvoda.</p>}
+        </div>
+      </main>
 
       {product && (
         <div className="overlay" onClick={() => setProduct(null)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
-            <div className="modal-header"><span /><button className="close-btn" onClick={() => setProduct(null)}>×</button></div>
-            <div className="modal-body">
-              <span className="modal-emoji">{product.emoji}</span>
-              {product.badge && <span className="badge badge-inline">{product.badge}</span>}
-              <div className="modal-name">{product.name}</div>
-              <div className="modal-desc">{product.desc}</div>
-              <div className="specs-grid">{product.specs.map(s => <div className="spec-item" key={s}>✓ {s}</div>)}</div>
-              <div className="modal-price">
-                <span className="modal-price-num">€{product.price}</span><span className="orig-price">€{product.originalPrice}</span>
-                <span className="save-tag">Ušteda {discountPercent(product)}%</span>
-              </div>
-              <div className="muted-line">★ {product.rating} · {product.reviews.toLocaleString('sr-RS')} recenzija</div>
-              <button className={`modal-add-btn ${inCart.has(product.id) ? 'in-cart' : ''}`} onClick={() => { add(product); setProduct(null); }}>
-                {inCart.has(product.id) ? '✓ Već u korpi — dodaj još' : '+ Dodaj u korpu'}
-              </button>
+          <div className="dialog product" role="dialog" aria-modal="true" aria-label={product.name} onClick={e => e.stopPropagation()}>
+            <button className="close" onClick={() => setProduct(null)} aria-label="Zatvori">×</button>
+            <Box p={product} large />
+            <div>
+              <h2>{product.name}</h2>
+              <p>{product.desc}</p>
+              <ul className="specs">{product.specs.map(s => <li key={s}>{s}</li>)}</ul>
+              <p className="price big">€{product.price} <s>€{product.originalPrice}</s> <span className="save">−{discountPercent(product)}%</span></p>
+              <button className="btn" onClick={() => { add(product); setProduct(null); }}>Dodaj u korpu</button>
             </div>
           </div>
         </div>
       )}
 
-      {cartOpen && <div className="cart-backdrop" onClick={() => setCartOpen(false)} />}
+      {cartOpen && <div className="overlay" onClick={() => setCartOpen(false)} />}
       <CartPanel open={cartOpen} cart={cart} setCart={setCart} onClose={() => setCartOpen(false)}
         onCheckout={() => { setCartOpen(false); setCheckoutOpen(true); }} />
-
       {checkoutOpen && <Checkout cart={cart} onDone={() => setCart([])} onClose={() => setCheckoutOpen(false)} />}
 
-      <div className={`toast ${toast ? 'show' : ''}`}>{toast}</div>
-
-      <footer>
-        <span className="logo" style={{ fontSize: '1rem' }}>NEX<span>US</span></span>
-        <span>© {new Date().getFullYear()} NEXUS Tech Store — Demo projekat</span>
-        <span>React · TypeScript · Vite</span>
-      </footer>
+      <div className={`toast ${toast ? 'show' : ''}`} role="status">{toast}</div>
+      <footer className="foot">NEXUS je demo prodavnica — porudžbine se ne naplaćuju i ne šalju.</footer>
     </>
   );
 }
@@ -139,60 +149,49 @@ function CartPanel({ open, cart, setCart, onClose, onCheckout }: {
   open: boolean; cart: CartLine[]; setCart: (f: (c: CartLine[]) => CartLine[]) => void; onClose: () => void; onCheckout: () => void;
 }) {
   const t = totals(cart, PRODUCTS);
-  const Row = ({ l, r, accent }: { l: string; r: string; accent?: boolean }) =>
-    <div className="row-between" style={accent ? { color: 'var(--accent)' } : undefined}><span>{l}</span><span>{r}</span></div>;
   return (
-    <div className={`cart-panel ${open ? 'open' : ''}`}>
-      <div className="cart-header">
-        <span className="cart-title">KORPA ({itemCount(cart)})</span>
-        <button className="close-btn" onClick={onClose}>×</button>
-      </div>
-      <div className="cart-items">
-        {cart.length ? cart.map(l => {
-          const p = byId(l.id);
-          return (
-            <div className="cart-item" key={l.id}>
-              <span className="cart-item-emoji">{p.emoji}</span>
-              <div className="cart-item-info">
-                <div className="cart-item-name">{p.name}</div>
-                <div className="cart-item-price">€{p.price} × {l.qty}</div>
-                <div className="qty-row">
-                  <button className="qty-btn" onClick={() => setCart(c => changeQty(c, p.id, -1))}>−</button>
-                  <span className="qty-num">{l.qty}</span>
-                  <button className="qty-btn" onClick={() => setCart(c => changeQty(c, p.id, 1))}>+</button>
-                </div>
-              </div>
-              <button className="remove-btn" onClick={() => setCart(c => removeItem(c, p.id))} aria-label="Ukloni">×</button>
-            </div>
-          );
-        }) : <div className="cart-empty"><span style={{ fontSize: '2.5rem' }}>🛒</span><span>Korpa je prazna</span></div>}
-      </div>
-      {cart.length > 0 && (
-        <div className="cart-footer">
-          <div className="breakdown">
-            <Row l="Međuzbir" r={fmtEur(t.subtotal)} />
-            <Row l="Dostava" r={t.shipping ? fmtEur(t.shipping) : 'besplatno'} />
-            {t.toFreeShipping > 0 && <div style={{ color: 'var(--accent)', marginTop: 4 }}>Još {fmtEur(t.toFreeShipping)} do besplatne dostave (od {fmtEur(SHIPPING.freeFromCents)})</div>}
-            <Row l="Uštedeo si" r={fmtEur(t.saved)} />
-            <div style={{ fontSize: '.72rem', marginTop: 4 }}>PDV (20%) uračunat: {fmtEur(t.vat)}</div>
-          </div>
-          <div className="total-row"><span className="total-label">Ukupno</span><span className="total-amount">{fmtEur(t.total)}</span></div>
-          <button className="checkout-btn" onClick={onCheckout}>Nastavi na plaćanje →</button>
-        </div>
-      )}
-    </div>
+    <aside className={`drawer ${open ? 'open' : ''}`} aria-hidden={!open} aria-label="Korpa">
+      <div className="drawer-head"><h2>Korpa</h2><button className="close" onClick={onClose} aria-label="Zatvori">×</button></div>
+      {cart.length ? (
+        <>
+          <ul className="lines">
+            {cart.map(l => {
+              const p = byId(l.id);
+              return (
+                <li key={l.id}>
+                  <span className="swatch" style={boxStyle(p)} />
+                  <div className="line-info"><b>{p.name}</b><span>€{p.price} po komadu</span></div>
+                  <div className="qty">
+                    <button onClick={() => setCart(c => changeQty(c, p.id, -1))} aria-label="Manje">−</button>
+                    <span>{l.qty}</span>
+                    <button onClick={() => setCart(c => changeQty(c, p.id, 1))} aria-label="Više">+</button>
+                  </div>
+                  <button className="text-btn" onClick={() => setCart(c => removeItem(c, p.id))}>Ukloni</button>
+                </li>
+              );
+            })}
+          </ul>
+          <dl className="sums">
+            <div><dt>Proizvodi</dt><dd>{fmtEur(t.subtotal)}</dd></div>
+            <div><dt>Dostava</dt><dd>{t.shipping ? fmtEur(t.shipping) : 'besplatna'}</dd></div>
+            {t.toFreeShipping > 0 && <p className="hint">Još {fmtEur(t.toFreeShipping)} do besplatne dostave (od {fmtEur(SHIPPING.freeFromCents)}).</p>}
+            <div className="total"><dt>Ukupno</dt><dd>{fmtEur(t.total)}</dd></div>
+            <p className="hint">U cenu je uračunat PDV od {fmtEur(t.vat)}. Uštedeo si {fmtEur(t.saved)}.</p>
+          </dl>
+          <button className="btn wide" onClick={onCheckout}>Na plaćanje</button>
+        </>
+      ) : <p className="empty">Korpa je prazna. Dodaj nešto iz kataloga.</p>}
+    </aside>
   );
 }
 
 type Errors = Record<string, string | undefined>;
-
-function Input({ name, label, placeholder, errors, ...rest }: { name: string; label: string; placeholder: string; errors: Errors } & React.InputHTMLAttributes<HTMLInputElement>) {
+function Input({ name, label, errors, ...rest }: { name: string; label: string; errors: Errors } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <div className="form-group">
-      <label className="form-label">{label}</label>
-      <input className="form-input" name={name} placeholder={placeholder} {...rest} />
-      <div className="err">{errors[name]}</div>
-    </div>
+    <label className="field">{label}
+      <input name={name} aria-invalid={!!errors[name]} {...rest} />
+      {errors[name] && <span className="err">{errors[name]}</span>}
+    </label>
   );
 }
 
@@ -225,55 +224,47 @@ function Checkout({ cart, onDone, onClose }: { cart: CartLine[]; onDone: () => v
   let body: ReactNode;
   if (step === 3) {
     body = (
-      <div className="success-screen"><span style={{ fontSize: '4rem' }}>✅</span>
-        <div className="success-title">Porudžbina {order.number} je potvrđena!</div>
-        <div className="success-text">Hvala, {shipping.name.split(' ')[0]}! Potvrda za <strong style={{ color: 'var(--accent)' }}>{fmtEur(order.total)}</strong> stiže na {shipping.email}.<br />
-          <small>Demo prodavnica — nijedna transakcija nije izvršena.</small></div>
-        <button className="submit-btn" style={{ width: 'auto', padding: '12px 32px' }} onClick={onClose}>Nazad u prodavnicu</button>
+      <div className="done">
+        <h2>Porudžbina {order.number} je primljena</h2>
+        <p>Hvala, {shipping.name.split(' ')[0]}. Potvrda na {fmtEur(order.total)} bi stigla na {shipping.email} — ovo je demo, pa ništa nije naplaćeno.</p>
+        <button className="btn" onClick={onClose}>Nazad u prodavnicu</button>
       </div>
     );
   } else {
     body = (
       <>
-        <div className="checkout-head">
-          <div className="checkout-title">{step === 1 ? 'DOSTAVA' : 'PLAĆANJE'}</div>
-          <button className="close-btn" onClick={onClose}>×</button>
+        <div className="drawer-head">
+          <h2>{step === 1 ? 'Dostava' : 'Plaćanje'} <small>korak {step} od 2</small></h2>
+          <button className="close" onClick={onClose} aria-label="Zatvori">×</button>
         </div>
-        <div className="progress-bar"><div className="progress-step active" /><div className={`progress-step ${step >= 2 ? 'active' : ''}`} /></div>
-        <div className="order-summary">
-          {cart.slice(0, 3).map(l => { const p = byId(l.id); return (
-            <div className="order-item" key={l.id}><span>{p.emoji} {p.name} ×{l.qty}</span><span className="mono-accent">€{p.price * l.qty}</span></div>
-          ); })}
-          {cart.length > 3 && <div className="muted-small">…i još {cart.length - 3}</div>}
-          <div className="order-item"><span>Dostava</span><span>{t.shipping ? fmtEur(t.shipping) : 'besplatno'}</span></div>
-          <div className="order-total"><span>Ukupno</span><span className="mono-accent">{fmtEur(t.total)}</span></div>
-        </div>
+        <p className="summary">{itemCount(cart)} {itemCount(cart) === 1 ? 'proizvod' : 'proizvoda'}, ukupno <b>{fmtEur(t.total)}</b></p>
         {step === 1 ? (
           <form onSubmit={next} noValidate>
-            <Input name="name" label="Ime i prezime" placeholder="Marko Marković" defaultValue={shipping.name} errors={errors} />
-            <Input name="email" label="Email" placeholder="marko@email.com" type="email" defaultValue={shipping.email} errors={errors} />
-            <Input name="address" label="Adresa" placeholder="Ulica i broj" defaultValue={shipping.address} errors={errors} />
-            <div className="form-row">
-              <Input name="city" label="Grad" placeholder="Beograd" defaultValue={shipping.city} errors={errors} />
-              <Input name="zip" label="Poštanski broj" placeholder="11000" inputMode="numeric" maxLength={5} defaultValue={shipping.zip} errors={errors} />
+            <Input name="name" label="Ime i prezime" defaultValue={shipping.name} autoComplete="name" errors={errors} />
+            <Input name="email" label="Email" type="email" defaultValue={shipping.email} autoComplete="email" errors={errors} />
+            <Input name="address" label="Ulica i broj" defaultValue={shipping.address} autoComplete="street-address" errors={errors} />
+            <div className="row">
+              <Input name="city" label="Grad" defaultValue={shipping.city} autoComplete="address-level2" errors={errors} />
+              <Input name="zip" label="Poštanski broj" inputMode="numeric" maxLength={5} defaultValue={shipping.zip} autoComplete="postal-code" errors={errors} />
             </div>
-            <button type="submit" className="submit-btn">Nastavi na plaćanje →</button>
+            <button type="submit" className="btn wide">Dalje na plaćanje</button>
           </form>
         ) : (
           <form onSubmit={complete} noValidate>
-            <Input name="card" label="Broj kartice" placeholder="4242 4242 4242 4242" inputMode="numeric" autoComplete="off" errors={errors} />
-            <div className="form-row">
-              <Input name="expiry" label="Ističe" placeholder="MM/GG" maxLength={5} errors={errors} />
-              <Input name="cvv" label="CVV" placeholder="•••" inputMode="numeric" maxLength={4} errors={errors} />
+            <p className="hint">Demo plaćanje — upiši test karticu 4242 4242 4242 4242, ne pravu.</p>
+            <Input name="card" label="Broj kartice" inputMode="numeric" autoComplete="off" errors={errors} />
+            <div className="row">
+              <Input name="expiry" label="Važi do (MM/GG)" maxLength={5} errors={errors} />
+              <Input name="cvv" label="CVV" inputMode="numeric" maxLength={4} errors={errors} />
             </div>
-            <div className="muted-small" style={{ margin: '8px 0 16px' }}>🔒 Demo — ne unosi prave podatke. Test kartica: 4242 4242 4242 4242.</div>
-            <button type="button" className="submit-btn back-btn" onClick={() => { setErrors({}); setStep(1); }}>← Nazad</button>
-            <button type="submit" className="submit-btn">Potvrdi porudžbinu →</button>
+            <div className="row">
+              <button type="button" className="btn ghost" onClick={() => { setErrors({}); setStep(1); }}>Nazad</button>
+              <button type="submit" className="btn">Potvrdi porudžbinu</button>
+            </div>
           </form>
         )}
       </>
     );
   }
-
-  return <div className="overlay"><div className="checkout-modal">{body}</div></div>;
+  return <div className="overlay center"><div className="dialog checkout" role="dialog" aria-modal="true">{body}</div></div>;
 }
